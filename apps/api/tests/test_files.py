@@ -774,7 +774,7 @@ def test_share_image_with_pin(client, bucket, alice, alice_patient):
     assert reveal_res.json()["data"]["patient_id"] == alice_patient["id"]
 
 
-def test_invalid_pin_format_rejected(client, alice, alice_patient):
+def test_invalid_pin_format_rejected(client, bucket, alice, alice_patient):
     # Letters in PIN
     res1 = client.post(
         UPLOAD_URL.format(patient_id=alice_patient["id"]),
