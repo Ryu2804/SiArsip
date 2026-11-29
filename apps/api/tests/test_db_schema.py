@@ -144,9 +144,11 @@ class TestPrimaryKeys:
     @TABLES_PARAMS
     def test_primary_key(self, schema, table_name):
         expected = TABLES[table_name].primary_key
+        if isinstance(expected, str):
+            expected = (expected,)
         actual = schema.primary_keys(table_name)
-        assert actual == [expected], (
-            f"{table_name}: primary key {actual}, expected ['{expected}']"
+        assert actual == list(expected), (
+            f"{table_name}: primary key {actual}, expected {list(expected)}"
         )
 
     def test_activity_logs_id_is_not_a_uuid(self, schema):

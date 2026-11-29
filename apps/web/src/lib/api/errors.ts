@@ -22,6 +22,13 @@ export class ApiError extends Error {
 const CODE_MESSAGES: Record<string, string> = {
   pin_required: "File ini dilindungi PIN. Masukkan PIN untuk membukanya.",
   invalid_pin: "PIN salah. Periksa kembali lalu coba lagi.",
+  share_key_invalid:
+    "Kunci berbagi tidak cocok. Periksa token dan pastikan dibuka di perangkat peminta.",
+  share_locked:
+    "Akses terkunci setelah 5 percobaan gagal. Pemilik harus menyetujui ulang permintaan.",
+  share_expired: "Masa berlaku akses ini sudah habis. Minta akses baru kepada pemilik.",
+  share_revoked: "Akses ini sudah dicabut oleh pemilik data.",
+  share_not_allowed: "Permintaan ini tidak dapat disetujui.",
 };
 
 const STATUS_MESSAGES: Record<number, string> = {

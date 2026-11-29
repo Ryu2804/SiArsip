@@ -57,6 +57,11 @@ def _decrypt(patient: Patients) -> dict:
     )
 
 
+def read_data(patient: Patients) -> dict:
+    """Decrypted patient payload for callers that need a snapshot (sharing)."""
+    return _decrypt(patient)
+
+
 def _as_response(patient: Patients, data: dict) -> PatientResponse:
     return PatientResponse(
         id=patient.id,

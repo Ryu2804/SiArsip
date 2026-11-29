@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 from app.db.database import Base
 import app.models.user, app.models.patients, app.models.files, app.models.activity_logs
+import app.models.shares  # noqa: F401  (register share tables on Base.metadata)
 
 from alembic import context
 

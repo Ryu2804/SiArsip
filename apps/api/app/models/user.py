@@ -58,3 +58,13 @@ class User(Base):
         "Files",
         back_populates="owner",
     )
+    share_requests_made: Mapped[list["ShareRequest"]] = relationship(
+        "ShareRequest",
+        foreign_keys="ShareRequest.requester_id",
+        back_populates="requester",
+    )
+    share_requests_received: Mapped[list["ShareRequest"]] = relationship(
+        "ShareRequest",
+        foreign_keys="ShareRequest.owner_id",
+        back_populates="owner",
+    )

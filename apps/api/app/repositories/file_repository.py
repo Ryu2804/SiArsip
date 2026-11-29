@@ -20,6 +20,23 @@ def storage_keys_for_patient(db: Session, patient_id: UUID) -> list[str]:
     return list(db.scalars(select(Files.storage_key).where(Files.patient_id == patient_id)))
 
 
+def list_owned_by_ids(
+    db: Session, file_ids: list[UUID], owner_id: UUID, patient_id: UUID
+) -> list[Files]:
+    """Selected files, scoped to the owner *and* the chosen patient in SQL."""
+    if not file_ids:
+        return []
+    return list(
+        db.scalars(
+            select(Files).where(
+                Files.id.in_(file_ids),
+                Files.owner_id == owner_id,
+                Files.patient_id == patient_id,
+            )
+        )
+    )
+
+
 def create(db: Session, file: Files) -> Files:
     db.add(file)
     db.flush()

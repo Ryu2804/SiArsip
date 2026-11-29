@@ -9,6 +9,12 @@ export const ACTION_LABELS: Record<ActivityAction, string> = {
   update: "Ubah data",
   delete: "Hapus",
   share_image: "Unduh untuk konsultasi",
+  share_request: "Minta akses",
+  share_approve: "Setujui akses",
+  share_reject: "Tolak akses",
+  share_open: "Buka akses",
+  share_key_failed: "Kunci berbagi gagal",
+  share_revoke: "Cabut akses",
 };
 
 export const ACTIONS = Object.keys(ACTION_LABELS) as ActivityAction[];

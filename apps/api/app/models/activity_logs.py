@@ -42,6 +42,16 @@ class ActivityLogs(Base):
         index=True,
     )
 
+    # Links share actions to the grant they concern so the owner can read the
+    # complete trail of one grant, including actions performed by the requester.
+    # SET NULL: the audit entry survives even if a grant row is ever removed.
+    share_grant_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("share_grants.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),
@@ -53,3 +63,4 @@ class ActivityLogs(Base):
         back_populates="activity_logs",
     )
     file: Mapped["Files | None"] = relationship("Files")
+    share_grant: Mapped["ShareGrant | None"] = relationship("ShareGrant")

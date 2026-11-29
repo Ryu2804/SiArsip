@@ -128,3 +128,109 @@ class UnsupportedFileTypeError(AppError):
             "File type not allowed for this category",
             details={"category": category, "detected": detected, "allowed": allowed},
         )
+
+
+# ---------------------------------------------------------------------------
+# Tugas 2: cross-account sharing
+# ---------------------------------------------------------------------------
+
+
+class InvalidPublicKeyError(AppError):
+    """The requester public key is not a usable RSA-OAEP 3072-bit SPKI key."""
+
+    status_code = 422
+    code = "invalid_public_key"
+
+    def __init__(self, message: str = "Kunci publik peminta tidak valid") -> None:
+        super().__init__(message)
+
+
+class ShareNotAllowedError(AppError):
+    """The selected patient/file cannot be shared (e.g. PIN-protected)."""
+
+    status_code = 400
+    code = "share_not_allowed"
+
+    def __init__(self, reason: str) -> None:
+        messages = {
+            "pin": "File ber-PIN tidak dapat dibagikan tanpa PIN pemilik",
+            "empty_files": "Pilih setidaknya satu file untuk dibagikan",
+            "foreign_file": "File tidak termasuk pasien yang dipilih",
+            "fingerprint": "Sidik jari kunci publik harus dicocokkan sebelum menyetujui",
+        }
+        super().__init__(messages.get(reason, "Data tidak dapat dibagikan"), details={"reason": reason})
+
+
+class ShareRequestStateError(AppError):
+    """The request is not in a state that allows this action."""
+
+    status_code = 409
+    code = "share_request_state"
+
+    def __init__(self, message: str = "Status permintaan tidak mengizinkan tindakan ini") -> None:
+        super().__init__(message)
+
+
+class ShareAlreadyActiveError(AppError):
+    """An active grant already exists for this request."""
+
+    status_code = 409
+    code = "share_already_active"
+
+    def __init__(self) -> None:
+        super().__init__("Izin untuk permintaan ini masih aktif")
+
+
+class ShareKeyInvalidError(AppError):
+    """The submitted K_share does not open the grant."""
+
+    status_code = 422
+    code = "share_key_invalid"
+
+    def __init__(self, attempts_remaining: int) -> None:
+        super().__init__(
+            "Kunci berbagi salah",
+            details={"attempts_remaining": attempts_remaining},
+        )
+
+
+class ShareLockedError(AppError):
+    """Five consecutive wrong keys locked the grant; the owner must re-approve."""
+
+    status_code = 423
+    code = "share_locked"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Izin terkunci setelah 5 percobaan kunci salah. Pemilik harus menyetujui ulang."
+        )
+
+
+class ShareExpiredError(AppError):
+    """The grant has passed its expiry and its key material was shredded."""
+
+    status_code = 410
+    code = "share_expired"
+
+    def __init__(self) -> None:
+        super().__init__("Izin berbagi sudah kedaluwarsa")
+
+
+class ShareRevokedError(AppError):
+    """The owner revoked the grant and its key material was shredded."""
+
+    status_code = 410
+    code = "share_revoked"
+
+    def __init__(self) -> None:
+        super().__init__("Izin berbagi sudah dicabut oleh pemilik")
+
+
+class ShareTokenError(AppError):
+    """The token is malformed or belongs to another grant."""
+
+    status_code = 400
+    code = "share_token_invalid"
+
+    def __init__(self, message: str = "Token berbagi tidak valid") -> None:
+        super().__init__(message)

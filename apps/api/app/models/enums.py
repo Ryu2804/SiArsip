@@ -43,3 +43,22 @@ class ActivityAction(enum.Enum):
     LOGIN = "login"
     LOGOUT = "logout"
     SHARE_IMAGE = "share_image"
+    # Tugas 2: cross-account sharing. The audit trail never carries patient
+    # identity or file contents, only the action and the affected ids.
+    SHARE_REQUEST = "share_request"
+    SHARE_APPROVE = "share_approve"
+    SHARE_REJECT = "share_reject"
+    SHARE_OPEN = "share_open"
+    SHARE_KEY_FAILED = "share_key_failed"
+    SHARE_REVOKE = "share_revoke"
+
+
+class ShareRequestStatus(enum.StrEnum):
+    """Lifecycle of an access request (S-01 .. S-10)."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    REVOKED = "revoked"
+    EXPIRED = "expired"
+    LOCKED = "locked"

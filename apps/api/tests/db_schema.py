@@ -20,6 +20,7 @@ BYTEA = "bytea"
 VARCHAR = "character varying"
 BIGINT = "bigint"
 SMALLINT = "smallint"
+INTEGER = "integer"
 TIMESTAMPTZ = "timestamp with time zone"
 
 
@@ -35,7 +36,8 @@ class Column:
 @dataclass(frozen=True)
 class Table:
     name: str
-    primary_key: str
+    # A single column name, or a tuple for a composite primary key.
+    primary_key: str | tuple[str, ...]
     columns: dict[str, Column]
     # Single-column uniques are declared on the column spec (UQ flag in the diagram).
     unique: set[str] = field(default_factory=set)
@@ -111,16 +113,91 @@ ACTIVITY_LOGS = Table(
         "user_id?": Column(UUID, nullable=True),
         "action": Column(
             "activity_action",
-            enum=("upload", "download", "view", "update", "delete", "login", "logout"),
+            enum=(
+                "upload",
+                "download",
+                "view",
+                "update",
+                "delete",
+                "login",
+                "logout",
+                "share_image",
+                "share_request",
+                "share_approve",
+                "share_reject",
+                "share_open",
+                "share_key_failed",
+                "share_revoke",
+            ),
         ),
         "file_id?": Column(UUID, nullable=True),
+        "share_grant_id?": Column(UUID, nullable=True),
         "created_at": Column(TIMESTAMPTZ),
     },
-    foreign_keys={"user_id": "users", "file_id": "files"},
+    foreign_keys={"user_id": "users", "file_id": "files", "share_grant_id": "share_grants"},
+)
+
+SHARE_REQUESTS = Table(
+    name="share_requests",
+    primary_key="id",
+    columns={
+        "id": Column(UUID),
+        "requester_id": Column(UUID),
+        "owner_email_lower": Column(VARCHAR, 320),
+        "owner_id?": Column(UUID, nullable=True),
+        "reason_encrypted": Column(BYTEA),
+        "requester_pubkey_spki": Column(BYTEA),
+        "pubkey_fingerprint": Column(VARCHAR, 32),
+        "status": Column(
+            "share_request_status",
+            enum=("pending", "approved", "rejected", "revoked", "expired", "locked"),
+        ),
+        "created_at": Column(TIMESTAMPTZ),
+        "decided_at?": Column(TIMESTAMPTZ, nullable=True),
+    },
+    foreign_keys={"requester_id": "users", "owner_id": "users"},
+)
+
+SHARE_GRANTS = Table(
+    name="share_grants",
+    primary_key="id",
+    columns={
+        "id": Column(UUID),
+        "request_id": Column(UUID),
+        "patient_id": Column(UUID),
+        "share_key_wrapped?": Column(BYTEA, nullable=True),
+        "patient_snapshot_encrypted?": Column(BYTEA, nullable=True),
+        "expires_at": Column(TIMESTAMPTZ),
+        "failed_attempts": Column(INTEGER),
+        "revoked_at?": Column(TIMESTAMPTZ, nullable=True),
+        "created_at": Column(TIMESTAMPTZ),
+    },
+    foreign_keys={"request_id": "share_requests", "patient_id": "patients"},
+)
+
+SHARE_GRANT_FILES = Table(
+    name="share_grant_files",
+    primary_key=("grant_id", "file_id"),
+    columns={
+        "grant_id": Column(UUID),
+        "file_id": Column(UUID),
+        "dek_wrapped_by_share?": Column(BYTEA, nullable=True),
+        "mac_key_wrapped_by_share?": Column(BYTEA, nullable=True),
+    },
+    foreign_keys={"grant_id": "share_grants", "file_id": "files"},
 )
 
 TABLES: dict[str, Table] = {
-    t.name: t for t in (USERS, PATIENTS, FILES, ACTIVITY_LOGS)
+    t.name: t
+    for t in (
+        USERS,
+        PATIENTS,
+        FILES,
+        ACTIVITY_LOGS,
+        SHARE_REQUESTS,
+        SHARE_GRANTS,
+        SHARE_GRANT_FILES,
+    )
 }
 
 

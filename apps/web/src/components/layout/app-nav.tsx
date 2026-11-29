@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { href: "/patients", label: "Pasien" },
+  { href: "/sharing", label: "Berbagi" },
   { href: "/reveal", label: "Ungkap identitas" },
   { href: "/benchmark", label: "Benchmark" },
   { href: "/logs", label: "Log" },

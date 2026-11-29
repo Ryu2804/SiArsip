@@ -121,12 +121,140 @@ export type ActivityAction =
   | "delete"
   | "login"
   | "logout"
-  | "share_image";
+  | "share_image"
+  | "share_request"
+  | "share_approve"
+  | "share_reject"
+  | "share_open"
+  | "share_key_failed"
+  | "share_revoke";
 
 export interface ActivityLog {
   id: number;
   action: ActivityAction;
   file_id: string | null;
+  created_at: string;
+}
+
+// ---------- Sharing (Tugas 2) ----------
+
+export type ShareRequestStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "revoked"
+  | "expired"
+  | "locked";
+
+export interface SharePatientSnapshot {
+  name: string;
+  mrn: string;
+  nik: string | null;
+  birth_date: string | null;
+  diagnosis: string | null;
+}
+
+export interface ShareFile {
+  id: string;
+  original_name: string;
+  category: FileCategory;
+  pdp_class: PdpClass;
+  mime_type: string;
+  size_bytes: number;
+  sha256: string;
+  algorithm: CipherAlgorithm;
+}
+
+export interface ShareGrantIncomingSummary {
+  id: string;
+  patient_id: string;
+  patient_name: string;
+  expires_at: string;
+  revoked_at: string | null;
+  failed_attempts: number;
+  file_count: number;
+  active: boolean;
+}
+
+export interface ShareGrantOutgoingSummary {
+  id: string;
+  expires_at: string;
+  revoked_at: string | null;
+  failed_attempts: number;
+  file_count: number;
+  active: boolean;
+}
+
+export interface IncomingShareRequest {
+  id: string;
+  requester_email: string;
+  requester_name: string;
+  reason: string;
+  pubkey_fingerprint: string;
+  status: ShareRequestStatus;
+  created_at: string;
+  decided_at: string | null;
+  grant: ShareGrantIncomingSummary | null;
+}
+
+export interface OutgoingShareRequest {
+  id: string;
+  owner_email: string;
+  reason: string;
+  pubkey_fingerprint: string;
+  status: ShareRequestStatus;
+  created_at: string;
+  decided_at: string | null;
+  grant: ShareGrantOutgoingSummary | null;
+}
+
+export interface ShareRequestInput {
+  owner_email: string;
+  reason: string;
+  requester_public_key: string;
+}
+
+export interface ShareApproveInput {
+  patient_id: string;
+  file_ids: string[];
+  expires_in_days: 1 | 7 | 30;
+  fingerprint_confirmed: boolean;
+}
+
+export interface ShareApproveResult {
+  grant_id: string;
+  token: string;
+  expires_at: string;
+  fingerprint: string;
+  patient: SharePatientSnapshot;
+  files: ShareFile[];
+}
+
+export interface ShareTokenResult {
+  grant_id: string;
+  token: string;
+  expires_at: string;
+  fingerprint: string;
+}
+
+export interface ShareUnlockResult {
+  grant_id: string;
+  expires_at: string;
+  patient: SharePatientSnapshot;
+  files: ShareFile[];
+}
+
+export interface ShareGrantAction {
+  grant_id: string | null;
+  request_id: string;
+  status: ShareRequestStatus;
+}
+
+export interface ShareGrantLog {
+  id: number;
+  action: ActivityAction;
+  file_id: string | null;
+  actor_email: string | null;
   created_at: string;
 }
 
