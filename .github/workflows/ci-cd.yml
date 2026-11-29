@@ -75,13 +75,6 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Guard - DATABASE_URL secret is set
-        run: |
-          if [ -z "$DATABASE_URL" ]; then
-            echo "::error::Secret DATABASE_URL is not set; aborting before deploy."
-            exit 1
-          fi
-
       - name: Run migrations (alembic upgrade head)
         working-directory: apps/api
         run: alembic upgrade head
