@@ -125,8 +125,15 @@ class TestEnums:
                 "action",
                 ("upload", "download", "view", "update", "delete", "login", "logout"),
             ),
+            ("signing_keys", "status", ("active", "revoked")),
         ],
-        ids=["file_category", "pdp_class", "cipher_algorithm", "activity_action"],
+        ids=[
+            "file_category",
+            "pdp_class",
+            "cipher_algorithm",
+            "activity_action",
+            "signing_key_status",
+        ],
     )
     def test_enum_labels(self, schema, table_name, column_name, labels):
         column = schema.columns(table_name).get(column_name)
@@ -219,11 +226,9 @@ class TestForeignKeys:
 
     def test_files_owner_and_patient_are_independent_fks(self, schema):
         """files must reference both users.id and patients.id, not one via the other."""
-        fks = schema.foreign_keys("files")
-        assert {c: f.table for c, f in fks.items()} == {
-            "owner_id": "users",
-            "patient_id": "patients",
-        }
+        fks = {c: f.table for c, f in schema.foreign_keys("files").items()}
+        assert fks["owner_id"] == "users"
+        assert fks["patient_id"] == "patients"
 
 
 def insert_user(conn, email="a@example.com"):

@@ -19,6 +19,9 @@ dependencies = [
     # crypto
     "cryptography>=44.0",
     "pycryptodome>=3.21",
+    # Tugas 3: PDF incremental updates and DER encoding
+    "pypdf>=7.0",
+    "asn1crypto>=1.5",
     # stego
     "pillow>=11.0",
     "numpy>=2.1",

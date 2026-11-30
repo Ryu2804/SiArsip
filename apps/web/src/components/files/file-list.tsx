@@ -7,6 +7,9 @@ import { toast } from "sonner";
 import { CipherBadge } from "@/components/cipher-badge";
 import { FilePreviewDialog } from "@/components/files/file-preview-dialog";
 import { PinPromptDialog } from "@/components/files/pin-prompt-dialog";
+import { SignatureBadge } from "@/components/signing/signature-badge";
+import { SignatureDetailsDialog } from "@/components/signing/signature-details-dialog";
+import { SignDialog } from "@/components/signing/sign-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,9 +29,15 @@ import {
 } from "@/components/ui/table";
 import { friendlyMessage } from "@/lib/api/errors";
 import { downloadFileBlob, shareImageBlob } from "@/lib/api/files";
-import type { FileCategory, FileRecord } from "@/lib/api/types";
+import { getStoredSignature } from "@/lib/api/signing";
+import type {
+  FileCategory,
+  FileRecord,
+  SignatureVerification,
+} from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
 import { usePatientFiles } from "@/lib/files/queries";
+import { useSigningKeyStatus } from "@/lib/signing/queries";
 import { CATEGORIES, formatBytes, getCategory } from "@/lib/files/rules";
 import { previewKind, saveBlob } from "@/lib/files/save";
 
@@ -48,6 +57,9 @@ export function FileList({ patientId, onUpload }: { patientId: string; onUpload:
   const [previewing, setPreviewing] = useState<FileRecord | null>(null);
   const [pinAction, setPinAction] = useState<PendingPin | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [signingFile, setSigningFile] = useState<FileRecord | null>(null);
+  const [signatureResult, setSignatureResult] = useState<SignatureVerification | null>(null);
+  const { data: keyStatus } = useSigningKeyStatus();
 
   const { data, error, isPending, isFetching, refetch } = usePatientFiles(
     patientId,
@@ -113,6 +125,14 @@ export function FileList({ patientId, onUpload }: { patientId: string; onUpload:
       setBusyId(null);
     }
     setPinAction(null);
+  }
+
+  async function showSignature(file: FileRecord) {
+    try {
+      setSignatureResult(await getStoredSignature(file.id));
+    } catch (err) {
+      toast.error(friendlyMessage(err));
+    }
   }
 
   return (
@@ -192,6 +212,12 @@ export function FileList({ patientId, onUpload }: { patientId: string; onUpload:
                               <LockIcon /> PIN
                             </Badge>
                           )}
+                          {file.signature && (
+                            <SignatureBadge
+                              status={file.signature.status}
+                              onClick={() => void showSignature(file)}
+                            />
+                          )}
                         </span>
                       </TableCell>
                       <TableCell>
@@ -218,6 +244,28 @@ export function FileList({ patientId, onUpload }: { patientId: string; onUpload:
                               aria-label={`Pratinjau ${file.original_name}`}
                             >
                               Pratinjau
+                            </Button>
+                          )}
+                          {file.mime_type === "application/pdf" && !file.signature && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => setSigningFile(file)}
+                              aria-label={`Tandatangani ${file.original_name}`}
+                            >
+                              Tandatangani
+                            </Button>
+                          )}
+                          {file.signature && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={busy}
+                              onClick={() => void showSignature(file)}
+                              aria-label={`Lihat tanda tangan ${file.original_name}`}
+                            >
+                              Detail tanda tangan
                             </Button>
                           )}
                           <Button
@@ -293,6 +341,26 @@ export function FileList({ patientId, onUpload }: { patientId: string; onUpload:
           if (!open) setPinAction(null);
         }}
         onSubmit={submitPin}
+      />
+
+      {signingFile && (
+        <SignDialog
+          key={signingFile.id}
+          file={signingFile}
+          keyStatus={keyStatus ?? null}
+          open
+          onOpenChange={(open) => {
+            if (!open) setSigningFile(null);
+          }}
+          onSigned={() => void refetch()}
+        />
+      )}
+
+      <SignatureDetailsDialog
+        result={signatureResult}
+        onOpenChange={(open) => {
+          if (!open) setSignatureResult(null);
+        }}
       />
     </div>
   );

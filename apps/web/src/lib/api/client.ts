@@ -11,6 +11,8 @@ export interface RequestOptions {
   /** Plain objects are sent as JSON; FormData is sent as multipart. */
   body?: object | FormData;
   query?: Record<string, string | number | boolean | null | undefined>;
+  /** Extra headers, e.g. X-File-PIN for a PIN-protected source file. */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   /**
    * Set false for endpoints that run before sign-in (login, register): no token
@@ -75,9 +77,9 @@ export async function apiRequest<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<ApiSuccess<T>> {
-  const { method = "GET", body, query, signal, auth = true } = options;
+  const { method = "GET", body, query, headers: extraHeaders, signal, auth = true } = options;
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { ...extraHeaders };
   if (auth) Object.assign(headers, authHeaders());
 
   let payload: BodyInit | undefined;

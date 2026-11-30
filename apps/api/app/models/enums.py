@@ -51,6 +51,32 @@ class ActivityAction(enum.Enum):
     SHARE_OPEN = "share_open"
     SHARE_KEY_FAILED = "share_key_failed"
     SHARE_REVOKE = "share_revoke"
+    # Tugas 3: digital signatures. The log never carries patient identity or
+    # file contents, only the action and the affected file id.
+    SIGN_KEYGEN = "sign_keygen"
+    SIGN_DOCUMENT = "sign_document"
+    SIGN_PIN_FAILED = "sign_pin_failed"
+    SIGN_VERIFY = "sign_verify"
+    SIGN_KEY_REVOKE = "sign_key_revoke"
+
+
+class SigningKeyStatus(enum.StrEnum):
+    """A signing key is only replaced by revocation + keygen (TT-10)."""
+
+    ACTIVE = "active"
+    REVOKED = "revoked"
+
+
+class SignatureStatus(enum.StrEnum):
+    """The seven statuses from TT-07; fail closed on every parse error."""
+
+    VALID = "valid"
+    VALID_KEY_REVOKED = "valid_key_revoked"
+    MODIFIED_AFTER = "modified_after"
+    INVALID = "invalid"
+    UNKNOWN_SIGNER = "unknown_signer"
+    UNSIGNED = "unsigned"
+    UNREADABLE = "unreadable"
 
 
 class ShareRequestStatus(enum.StrEnum):

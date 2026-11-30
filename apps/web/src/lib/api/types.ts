@@ -109,6 +109,74 @@ export interface FileRecord {
   shareable: boolean;
   has_pin: boolean;
   created_at: string;
+  signature?: SignatureSummary | null;
+}
+
+// ---------- Digital signatures (Tugas 3) ----------
+
+export type SignatureStatus =
+  | "valid"
+  | "valid_key_revoked"
+  | "modified_after"
+  | "invalid"
+  | "unknown_signer"
+  | "unsigned"
+  | "unreadable";
+
+export type SigningKeyStatusValue = "active" | "revoked";
+
+export interface SignatureSummary {
+  status: SignatureStatus;
+  signed_file_id: string;
+  source_file_id: string | null;
+  signed_at: string;
+  signer_name: string;
+  fingerprint: string;
+}
+
+export interface SignatureVerification {
+  status: SignatureStatus;
+  detail: string;
+  signer_name: string | null;
+  signer_email: string | null;
+  signing_time: string | null;
+  signed_at: string | null;
+  reason: string | null;
+  fingerprint: string | null;
+  certificate_pem: string | null;
+  document_digest: string | null;
+  signed_file_id: string | null;
+  source_file_id: string | null;
+}
+
+export interface SigningKeyStatus {
+  has_key: boolean;
+  status: SigningKeyStatusValue | null;
+  key_id: string | null;
+  fingerprint: string | null;
+  subject: string | null;
+  certificate_pem: string | null;
+  created_at: string | null;
+  locked_until: string | null;
+  failed_attempts: number;
+}
+
+export interface KeyCreated {
+  key_id: string;
+  fingerprint: string;
+  subject: string;
+  certificate_pem: string;
+}
+
+export interface SignDocumentInput {
+  pin: string;
+  reason?: string;
+  file_pin?: string;
+}
+
+export interface SignDocumentResult {
+  file_id: string;
+  signature: SignatureVerification;
 }
 
 // ---------- Activity log ----------
@@ -127,7 +195,12 @@ export type ActivityAction =
   | "share_reject"
   | "share_open"
   | "share_key_failed"
-  | "share_revoke";
+  | "share_revoke"
+  | "sign_keygen"
+  | "sign_document"
+  | "sign_pin_failed"
+  | "sign_verify"
+  | "sign_key_revoke";
 
 export interface ActivityLog {
   id: number;
@@ -163,6 +236,7 @@ export interface ShareFile {
   size_bytes: number;
   sha256: string;
   algorithm: CipherAlgorithm;
+  signature?: SignatureSummary | null;
 }
 
 export interface ShareGrantIncomingSummary {

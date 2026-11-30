@@ -6,6 +6,7 @@
 
 # Local Storage & Uploads
 storage/
+instance/
 *.log
 
 # Dependencies

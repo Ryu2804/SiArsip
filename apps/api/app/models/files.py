@@ -123,6 +123,12 @@ class Files(Base):
     # archives/<id>.bin; unique=True alone creates the one constraint
     storage_key: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
 
+    # Tugas 3: a signed copy points at the plain PDF it was created from. The
+    # original is never modified; deleting it leaves the signed copy intact.
+    signed_from_file_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey("files.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

@@ -1,0 +1,8 @@
+# Convenience entry point from the repository root.
+# The API's pinned dependencies live in apps/api/requirements.txt (generated
+# from apps/api/pyproject.toml with `uv export --no-hashes`).
+#
+#   pip install -r requirements.txt
+#
+# For the frontend use `npm ci` in apps/web instead (package.json / package-lock.json).
+-r apps/api/requirements.txt

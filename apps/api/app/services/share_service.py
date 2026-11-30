@@ -111,7 +111,12 @@ def _is_active(grant: ShareGrant, now: datetime) -> bool:
     )
 
 
-def _as_file_response(file: Files) -> ShareFileResponse:
+def _as_file_response(file: Files, db: Session, signature=None) -> ShareFileResponse:
+    if signature is None:
+        # Local import: signing_service uses share_service for shared verification.
+        from app.services import signing_service
+
+        signature = signing_service.summary_for_file(db, file.id)
     return ShareFileResponse(
         id=file.id,
         original_name=file_crypto.open_name(file.original_name_encrypted),
@@ -121,6 +126,7 @@ def _as_file_response(file: Files) -> ShareFileResponse:
         size_bytes=file.size_bytes,
         sha256=file.sha256_plain.hex(),
         algorithm=file.algorithm,
+        signature=signature,
     )
 
 
@@ -487,7 +493,7 @@ def approve(
         expires_at=grant.expires_at,
         fingerprint=request.pubkey_fingerprint,
         patient=_patient_snapshot(snapshot),
-        files=[_as_file_response(file) for file in files],
+        files=[_as_file_response(file, db) for file in files],
     )
 
 
@@ -583,7 +589,7 @@ def unlock(
         grant_id=grant.id,
         expires_at=grant.expires_at,
         patient=snapshot,
-        files=[_as_file_response(row.file) for row in rows if row.file is not None],
+        files=[_as_file_response(row.file, db) for row in rows if row.file is not None],
     )
 
 

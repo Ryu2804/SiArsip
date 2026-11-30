@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.models.enums import CipherAlgorithm, FileCategory, PDPClass, ShareRequestStatus
+from app.schemas.signing import SignatureSummary
 
 # ---------------------------------------------------------------------------
 # Requests
@@ -81,6 +82,7 @@ class ShareFileResponse(BaseModel):
     size_bytes: int
     sha256: str
     algorithm: CipherAlgorithm
+    signature: SignatureSummary | None = None
 
 
 class ShareGrantIncomingSummary(BaseModel):

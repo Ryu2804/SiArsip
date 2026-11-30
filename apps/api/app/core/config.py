@@ -1,8 +1,16 @@
 import base64
-import os 
+import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
+
+# Tugas 3: the Root CA key/cert live outside the database. The directory is
+# ignored by git; tests can point SIGNING_CA_DIR at a temporary folder.
+SIGNING_CA_DIR = os.getenv("SIGNING_CA_DIR") or str(
+    Path(__file__).resolve().parents[2] / "instance" / "signing-ca"
+)
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 BUCKET_NAME = os.getenv("BUCKET_NAME") or None

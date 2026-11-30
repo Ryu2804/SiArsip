@@ -21,6 +21,9 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Allow opening the dev server via 127.0.0.1 as well as localhost; otherwise
+  // Next blocks cross-origin HMR/dev resources and the page renders blank.
+  allowedDevOrigins: ["localhost", "127.0.0.1"],
   async headers() {
     return [
       {

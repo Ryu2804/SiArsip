@@ -15,6 +15,11 @@ export const ACTION_LABELS: Record<ActivityAction, string> = {
   share_open: "Buka akses",
   share_key_failed: "Kunci berbagi gagal",
   share_revoke: "Cabut akses",
+  sign_keygen: "Buat kunci tanda tangan",
+  sign_document: "Tandatangani PDF",
+  sign_pin_failed: "PIN tanda tangan salah",
+  sign_verify: "Verifikasi tanda tangan",
+  sign_key_revoke: "Cabut kunci tanda tangan",
 };
 
 export const ACTIONS = Object.keys(ACTION_LABELS) as ActivityAction[];

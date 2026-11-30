@@ -3,6 +3,8 @@
 import { useId, useState } from "react";
 import { toast } from "sonner";
 
+import { SignatureBadge } from "@/components/signing/signature-badge";
+import { SignatureDetailsDialog } from "@/components/signing/signature-details-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +18,12 @@ import {
 import { Label } from "@/components/ui/label";
 import { friendlyMessage } from "@/lib/api/errors";
 import { downloadSharedFile, unlockShareGrant } from "@/lib/api/shares";
-import type { ShareFile, ShareUnlockResult } from "@/lib/api/types";
+import { verifySharedSignature } from "@/lib/api/signing";
+import type {
+  ShareFile,
+  ShareUnlockResult,
+  SignatureVerification,
+} from "@/lib/api/types";
 import { formatBytes } from "@/lib/files/rules";
 import { saveBlob } from "@/lib/files/save";
 import { formatDate, maskNik } from "@/lib/format";
@@ -58,6 +65,11 @@ function UnlockForm({ onClose }: { onClose: () => void }) {
   const [shareKey, setShareKey] = useState<string | null>(null);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [showNik, setShowNik] = useState(false);
+  const [signatureResults, setSignatureResults] = useState<
+    Record<string, SignatureVerification>
+  >({});
+  const [signatureDetails, setSignatureDetails] =
+    useState<SignatureVerification | null>(null);
 
   async function paste() {
     try {
@@ -142,6 +154,24 @@ function UnlockForm({ onClose }: { onClose: () => void }) {
     }
   }
 
+  async function verifySignature(file: ShareFile) {
+    if (!unlocked || !shareKey) return;
+    setBusyFileId(file.id);
+    try {
+      const result = await verifySharedSignature(
+        unlocked.grant_id,
+        file.id,
+        shareKey,
+      );
+      setSignatureResults((current) => ({ ...current, [file.id]: result }));
+      setSignatureDetails(result);
+    } catch (err) {
+      toast.error(friendlyMessage(err));
+    } finally {
+      setBusyFileId(null);
+    }
+  }
+
   if (unlocked) {
     return (
       <div className="flex flex-col gap-4">
@@ -192,6 +222,16 @@ function UnlockForm({ onClose }: { onClose: () => void }) {
                   </span>
                 </span>
                 <Badge variant="outline">Hanya baca</Badge>
+                {file.signature && (
+                  <SignatureBadge
+                    status={file.signature.status}
+                    onClick={() => {
+                      const cached = signatureResults[file.id];
+                      if (cached) setSignatureDetails(cached);
+                      else void verifySignature(file);
+                    }}
+                  />
+                )}
                 <Button
                   type="button"
                   variant="outline"
@@ -201,6 +241,17 @@ function UnlockForm({ onClose }: { onClose: () => void }) {
                 >
                   {busyFileId === file.id ? "Mengunduh…" : "Unduh"}
                 </Button>
+                {file.mime_type === "application/pdf" && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    disabled={busyFileId === file.id}
+                    onClick={() => void verifySignature(file)}
+                  >
+                    Cek tanda tangan
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
@@ -211,6 +262,12 @@ function UnlockForm({ onClose }: { onClose: () => void }) {
             Tutup
           </Button>
         </DialogFooter>
+        <SignatureDetailsDialog
+          result={signatureDetails}
+          onOpenChange={(open) => {
+            if (!open) setSignatureDetails(null);
+          }}
+        />
       </div>
     );
   }

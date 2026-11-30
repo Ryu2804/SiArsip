@@ -18,6 +18,8 @@ argon2-cffi==25.1.0
     #   siarsip-api
 argon2-cffi-bindings==26.1.0
     # via argon2-cffi
+asn1crypto==1.5.1
+    # via siarsip-api
 certifi==2026.10.23
     # via
     #   httpcore
@@ -122,6 +124,8 @@ pytest-cov==7.1.0
 python-dotenv==1.2.4
     # via pydantic-settings
 python-multipart==0.0.32
+    # via siarsip-api
+pypdf==7.2.0
     # via siarsip-api
 ruff==0.17.2
 setuptools==84.2.1

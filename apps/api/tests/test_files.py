@@ -409,7 +409,8 @@ def test_metadata_does_not_touch_storage_or_leak_secrets(
 
     assert set(data) == {
         "id", "patient_id", "original_name", "category", "pdp_class",
-        "mime_type", "size_bytes", "sha256", "algorithm", "shareable", "has_pin", "created_at",
+        "mime_type", "size_bytes", "sha256", "algorithm", "shareable", "has_pin",
+        "created_at", "signature",  # Tugas 3: null unless the file is a signed copy
     }
     assert data["has_pin"] is False
     text = str(data)

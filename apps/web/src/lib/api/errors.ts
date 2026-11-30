@@ -29,6 +29,11 @@ const CODE_MESSAGES: Record<string, string> = {
   share_expired: "Masa berlaku akses ini sudah habis. Minta akses baru kepada pemilik.",
   share_revoked: "Akses ini sudah dicabut oleh pemilik data.",
   share_not_allowed: "Permintaan ini tidak dapat disetujui.",
+  invalid_signing_document:
+    "PDF tidak dapat ditandatangani (bukan PDF, terenkripsi, atau sudah bertanda tangan).",
+  signing_key_locked:
+    "Kunci tanda tangan terkunci setelah 5 PIN salah. Coba lagi dalam 15 menit.",
+  conflict: "Kunci tanda tangan aktif sudah ada atau operasi bertentangan dengan kondisi saat ini.",
 };
 
 const STATUS_MESSAGES: Record<number, string> = {

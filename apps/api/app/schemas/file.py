@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from app.models.enums import CipherAlgorithm, FileCategory, PDPClass
+from app.schemas.signing import SignatureSummary
 
 
 # Request
@@ -67,3 +68,4 @@ class FileResponse(BaseModel):
     shareable: bool  # category == clinical_image
     has_pin: bool = False
     created_at: datetime
+    signature: SignatureSummary | None = None

@@ -22,6 +22,8 @@ BIGINT = "bigint"
 SMALLINT = "smallint"
 INTEGER = "integer"
 TIMESTAMPTZ = "timestamp with time zone"
+JSON = "json"
+ARRAY = "ARRAY"
 
 
 @dataclass(frozen=True)
@@ -99,10 +101,15 @@ FILES = Table(
         "dek_wrapped": Column(BYTEA),
         "mac_key_wrapped?": Column(BYTEA, nullable=True),
         "storage_key": Column(VARCHAR, 255),
+        "signed_from_file_id?": Column(UUID, nullable=True),
         "created_at": Column(TIMESTAMPTZ),
     },
     unique={"storage_key"},
-    foreign_keys={"owner_id": "users", "patient_id": "patients"},
+    foreign_keys={
+        "owner_id": "users",
+        "patient_id": "patients",
+        "signed_from_file_id": "files",
+    },
 )
 
 ACTIVITY_LOGS = Table(
@@ -128,6 +135,11 @@ ACTIVITY_LOGS = Table(
                 "share_open",
                 "share_key_failed",
                 "share_revoke",
+                "sign_keygen",
+                "sign_document",
+                "sign_pin_failed",
+                "sign_verify",
+                "sign_key_revoke",
             ),
         ),
         "file_id?": Column(UUID, nullable=True),
@@ -187,6 +199,49 @@ SHARE_GRANT_FILES = Table(
     foreign_keys={"grant_id": "share_grants", "file_id": "files"},
 )
 
+SIGNING_KEYS = Table(
+    name="signing_keys",
+    primary_key="id",
+    columns={
+        "id": Column(UUID),
+        "user_id": Column(UUID),
+        "public_key_spki": Column(BYTEA),
+        "certificate_der": Column(BYTEA),
+        "fingerprint_sha256": Column(BYTEA, 32),
+        "private_key_encrypted?": Column(BYTEA, nullable=True),
+        "kdf_salt": Column(BYTEA, 16),
+        "kdf_params": Column(JSON),
+        "failed_attempts": Column(SMALLINT),
+        "locked_until?": Column(TIMESTAMPTZ, nullable=True),
+        "status": Column("signing_key_status", enum=("active", "revoked")),
+        "created_at": Column(TIMESTAMPTZ),
+        "revoked_at?": Column(TIMESTAMPTZ, nullable=True),
+    },
+    unique={"fingerprint_sha256"},
+    foreign_keys={"user_id": "users"},
+)
+
+DOCUMENT_SIGNATURES = Table(
+    name="document_signatures",
+    primary_key="id",
+    columns={
+        "id": Column(UUID),
+        "signed_file_id": Column(UUID),
+        "source_file_id?": Column(UUID, nullable=True),
+        "signing_key_id": Column(UUID),
+        "byte_range": Column(ARRAY),
+        "document_digest": Column(BYTEA, 32),
+        "signed_at": Column(TIMESTAMPTZ),
+        "reason_encrypted?": Column(BYTEA, nullable=True),
+    },
+    unique={"signed_file_id"},
+    foreign_keys={
+        "signed_file_id": "files",
+        "source_file_id": "files",
+        "signing_key_id": "signing_keys",
+    },
+)
+
 TABLES: dict[str, Table] = {
     t.name: t
     for t in (
@@ -197,6 +252,8 @@ TABLES: dict[str, Table] = {
         SHARE_REQUESTS,
         SHARE_GRANTS,
         SHARE_GRANT_FILES,
+        SIGNING_KEYS,
+        DOCUMENT_SIGNATURES,
     )
 }
 

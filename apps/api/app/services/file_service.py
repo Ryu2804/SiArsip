@@ -71,7 +71,12 @@ class DownloadResult:
  
 # helpers
  
-def _as_response(row: Files) -> FileResponse:
+def _as_response(row: Files, db: Session, signature=None) -> FileResponse:
+    if signature is None:
+        # Local import: signing_service already imports this module.
+        from app.services import signing_service
+
+        signature = signing_service.summary_for_file(db, row.id)
     return FileResponse(
         id=row.id,
         patient_id=row.patient_id,
@@ -85,6 +90,7 @@ def _as_response(row: Files) -> FileResponse:
         shareable=row.category == FileCategory.CLINICAL_IMAGE,
         has_pin=row.format_version == FORMAT_VERSION_PIN,
         created_at=row.created_at,
+        signature=signature,
     )
  
  
@@ -249,12 +255,12 @@ async def upload(
         raise
  
     db.refresh(row)
-    return _as_response(row)
- 
- 
+    return _as_response(row, db)
+
+
 def get(db: Session, user: User, file_id: UUID) -> FileResponse:
     # Metadata only: no object storage call, no activity_logs row.
-    return _as_response(_owned_file(db, user, file_id))
+    return _as_response(_owned_file(db, user, file_id), db)
  
  
 def download(db: Session, user: User, file_id: UUID, pin: str | None = None) -> DownloadResult:
@@ -352,4 +358,7 @@ def list_page(
         limit=size,
         offset=(page - 1) * size,
     )
-    return [_as_response(row) for row in rows], total
+    from app.services import signing_service
+
+    summaries = signing_service.summaries_for_files(db, [row.id for row in rows])
+    return [_as_response(row, db, summaries.get(row.id)) for row in rows], total
