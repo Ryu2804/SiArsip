@@ -251,6 +251,8 @@ class TestKeyStorage:
             )
 
     def test_ca_is_idempotent(self, tmp_path, monkeypatch):
+        monkeypatch.delenv(ca.ENV_CERTIFICATE, raising=False)
+        monkeypatch.delenv(ca.ENV_KEY, raising=False)
         monkeypatch.setattr(ca, "ca_directory", lambda: tmp_path)
         first, key = ca.ensure_ca()
         second, _ = ca.ensure_ca()
@@ -258,3 +260,24 @@ class TestKeyStorage:
         assert x509.verify_ca_certificate(asn1_x509.Certificate.load(first))
         assert (tmp_path / ca.CERTIFICATE_FILE).exists()
         assert (tmp_path / ca.KEY_FILE).exists()
+
+    def test_ca_loads_from_environment_on_read_only_filesystem(
+        self, tmp_path, monkeypatch
+    ):
+        """Vercel cannot write files; env vars must be enough to load the CA."""
+        monkeypatch.delenv(ca.ENV_CERTIFICATE, raising=False)
+        monkeypatch.delenv(ca.ENV_KEY, raising=False)
+        monkeypatch.setattr(ca, "ca_directory", lambda: tmp_path)
+        der, original_key = ca.ensure_ca()
+        certificate_pem, encrypted_key = ca.export_environment()
+
+        monkeypatch.setenv(ca.ENV_CERTIFICATE, certificate_pem)
+        monkeypatch.setenv(ca.ENV_KEY, encrypted_key)
+
+        def no_filesystem():
+            raise AssertionError("ensure_ca must not touch the filesystem here")
+
+        monkeypatch.setattr(ca, "ca_directory", no_filesystem)
+        der_from_env, key_from_env = ca.ensure_ca()
+        assert der_from_env == der
+        assert key_from_env.private_numbers() == original_key.private_numbers()

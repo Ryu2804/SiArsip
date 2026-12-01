@@ -2,12 +2,25 @@
 
 The certificate is public and downloadable. The private key is serialized as
 PKCS#8 DER and encrypted with MASTER_KEY (AES-256-GCM), so a database leak
-cannot issue certificates. Both files are created lazily on first use and can
-also be prepared ahead of time with ``scripts/setup_signing_ca.py``.
+cannot issue certificates.
+
+Two storage modes:
+
+* **Local development** — files under ``SIGNING_CA_DIR`` (default
+  ``apps/api/instance/signing-ca``), created lazily on first use.
+* **Serverless (Vercel)** — the same material is supplied through the
+  environment variables ``SIGNING_CA_CERT_PEM`` (PEM text) and
+  ``SIGNING_CA_KEY_ENC`` (base64 of the encrypted PKCS#8 blob). Vercel's
+  filesystem is read-only and ephemeral, so writing files there is impossible
+  and would create a different CA per instance.
+
+Use ``scripts/setup_signing_ca.py`` locally to print the values for the
+environment variables.
 """
 
 from __future__ import annotations
 
+import base64
 import os
 import tempfile
 import threading
@@ -31,14 +44,19 @@ from app.services.signing import x509 as signing_x509
 CERTIFICATE_FILE = "ca.pem"
 KEY_FILE = "ca.key.enc"
 CA_AAD = b"siarsip-root-ca-v1"
+ENV_CERTIFICATE = "SIGNING_CA_CERT_PEM"
+ENV_KEY = "SIGNING_CA_KEY_ENC"
 
 _lock = threading.Lock()
 
 __all__ = [
     "CERTIFICATE_FILE",
     "KEY_FILE",
+    "ENV_CERTIFICATE",
+    "ENV_KEY",
     "ca_directory",
     "ensure_ca",
+    "export_environment",
     "certificate_der",
     "certificate_pem",
     "certificate_fingerprint",
@@ -85,8 +103,46 @@ def _open_private_key(sealed: bytes) -> rsa.RSAPrivateKey:
     return key
 
 
+def _read_pem(data: bytes) -> bytes:
+    if pem.detect(data):
+        _, _, der_bytes = pem.unarmor(data)
+        return der_bytes
+    return data
+
+
+def _validate(der: bytes, private_key: rsa.RSAPrivateKey) -> None:
+    certificate = asn1_x509.Certificate.load(der)
+    if not signing_x509.verify_ca_certificate(certificate):
+        raise RuntimeError("Sertifikat Root CA tidak valid")
+    expected = signing_rsa.spki_der(private_key.public_key())
+    actual = certificate["tbs_certificate"]["subject_public_key_info"].dump()
+    if expected != actual:
+        raise RuntimeError("Kunci privat Root CA tidak cocok dengan sertifikatnya")
+
+
+def _from_environment() -> tuple[bytes, rsa.RSAPrivateKey] | None:
+    """Load the CA from env vars; return None when they are not configured."""
+    cert_value = os.getenv(ENV_CERTIFICATE)
+    key_value = os.getenv(ENV_KEY)
+    if not cert_value and not key_value:
+        return None
+    if not cert_value or not key_value:
+        raise RuntimeError(
+            f"Atur kedua variabel {ENV_CERTIFICATE} dan {ENV_KEY} bersamaan"
+        )
+    der = _read_pem(cert_value.strip().encode("utf-8"))
+    sealed = base64.b64decode("".join(key_value.split()))
+    private_key = _open_private_key(sealed)
+    _validate(der, private_key)
+    return der, private_key
+
+
 def ensure_ca() -> tuple[bytes, rsa.RSAPrivateKey]:
     """Return ``(certificate_der, private_key)``, creating the CA if necessary."""
+    from_env = _from_environment()
+    if from_env is not None:
+        return from_env
+
     directory = ca_directory()
     cert_path = directory / CERTIFICATE_FILE
     key_path = directory / KEY_FILE
@@ -95,24 +151,24 @@ def ensure_ca() -> tuple[bytes, rsa.RSAPrivateKey]:
         if cert_path.exists() and key_path.exists():
             der = _read_pem(cert_path.read_bytes())
             private_key = _open_private_key(key_path.read_bytes())
-            certificate = asn1_x509.Certificate.load(der)
-            if signing_x509.verify_ca_certificate(certificate):
-                return der, private_key
-            raise RuntimeError("Sertifikat Root CA tidak valid")
+            _validate(der, private_key)
+            return der, private_key
 
         private_key = signing_rsa.generate_private_key()
         issued = signing_x509.build_root_certificate(private_key)
-        pem = signing_x509.certificate_pem(issued.der).encode("ascii")
-        _atomic_write(cert_path, pem, mode=0o644)
+        pem_bytes = signing_x509.certificate_pem(issued.der).encode("ascii")
+        _atomic_write(cert_path, pem_bytes, mode=0o644)
         _atomic_write(key_path, _seal_private_key(private_key))
         return issued.der, private_key
 
 
-def _read_pem(data: bytes) -> bytes:
-    if pem.detect(data):
-        _, _, der_bytes = pem.unarmor(data)
-        return der_bytes
-    return data
+def export_environment() -> tuple[str, str]:
+    """Return ``(certificate_pem, base64_encrypted_key)`` for Vercel env vars."""
+    der, private_key = ensure_ca()
+    return (
+        signing_x509.certificate_pem(der),
+        base64.b64encode(_seal_private_key(private_key)).decode("ascii"),
+    )
 
 
 def certificate_der() -> bytes:
